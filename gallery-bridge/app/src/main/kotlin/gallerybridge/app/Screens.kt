@@ -77,10 +77,14 @@ enum class Page(val label: String) {
 private val LightColors = lightColorScheme(
     primary = Color(0xFF1F5F5B), onPrimary = Color.White,
     primaryContainer = Color(0xFFCDE7E1), onPrimaryContainer = Color(0xFF06302D),
+    background = Color(0xFFF7FAF9), surface = Color(0xFFF7FAF9), surfaceVariant = Color(0xFFD5E0DD),
+    surfaceContainerHighest = Color(0xFFE6EEEC),
 )
 private val DarkColors = darkColorScheme(
     primary = Color(0xFF8FC9BE), onPrimary = Color(0xFF06302D),
     primaryContainer = Color(0xFF1F5F5B), onPrimaryContainer = Color(0xFFCDE7E1),
+    background = Color(0xFF0F1514), surface = Color(0xFF0F1514), surfaceVariant = Color(0xFF35403E),
+    surfaceContainerHighest = Color(0xFF1C2523),
 )
 
 @Composable

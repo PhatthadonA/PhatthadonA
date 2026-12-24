@@ -1,6 +1,9 @@
 package gallerybridge.core
 
 import java.io.InputStream
+import java.time.DateTimeException
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 enum class MediaKind { IMAGE, VIDEO }
 
@@ -11,6 +14,8 @@ data class Photo(
     val name: String,
     val relativePath: String,
     val takenAtMs: Long,
+    /** True when [takenAtMs] is only the file's own date, which changes when a photo is copied. */
+    val dateGuessed: Boolean,
     val modifiedAtMs: Long,
     val sizeBytes: Long,
     val width: Int,
@@ -67,5 +72,27 @@ object Albums {
         }
         if (name.toByteArray().size > 200) throw ToolException("Album name is too long.")
         return "Pictures/$name/"
+    }
+}
+
+object PhotoDates {
+    private val PATTERN = Regex(
+        """(?<!\d)((?:19|20)\d\d)[-_.]?(\d\d)[-_.]?(\d\d)(?:[-_. T]*(\d\d)[-_.]?(\d\d)[-_.]?(\d\d))?(?=\D|\d{3}\D|$)""",
+    )
+
+    /**
+     * The date in names such as IMG_20250214_101500.jpg or IMG-20250214-WA0001.jpg. Android leaves the
+     * date taken empty for screenshots, photos from chat apps and many photos copied from another phone.
+     */
+    fun fromName(name: String, zone: ZoneId, nowMs: Long): Long? {
+        val parts = PATTERN.find(name)?.groupValues?.drop(1)?.map { it.toIntOrNull() } ?: return null
+        val (year, month, day) = parts
+        val date = try {
+            // Noon when the name has no time, so the day survives a change of time zone.
+            LocalDateTime.of(year!!, month!!, day!!, parts[3] ?: 12, parts[4] ?: 0, parts[5] ?: 0)
+        } catch (e: DateTimeException) {
+            return null
+        }
+        return date.atZone(zone).toInstant().toEpochMilli().takeIf { it <= nowMs + 86_400_000 }
     }
 }

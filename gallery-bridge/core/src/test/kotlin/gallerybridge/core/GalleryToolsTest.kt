@@ -193,6 +193,22 @@ class GalleryToolsTest {
     }
 
     @Test
+    fun `dates in file names`() {
+        val zone = ZoneId.of("Asia/Bangkok")
+        val now = java.time.Instant.parse("2026-01-01T00:00:00Z").toEpochMilli()
+        fun date(name: String) = PhotoDates.fromName(name, zone, now)
+            ?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDateTime().toString() }
+        assertEquals("2025-02-14T10:15:30", date("IMG_20250214_101530.jpg"))
+        assertEquals("2025-02-14T10:15:30", date("20250214_101530(1).jpg"))
+        assertEquals("2025-02-14T10:15:30", date("PXL_20250214_101530123.MP.jpg"))
+        assertEquals("2025-02-14T10:15:30", date("Screenshot_2025-02-14-10-15-30-12_abc.png"))
+        assertEquals("2025-02-14T12:00", date("IMG-20250214-WA0001.jpg"))
+        for (none in listOf("IMG_0001.jpg", "FB_IMG_1739500000000.jpg", "line_1739500000000.jpg", "20259914.jpg", "20990101.jpg", "920250214.jpg")) {
+            assertNull(date(none), none)
+        }
+    }
+
+    @Test
     fun `relay address`() {
         assertEquals("https://x.workers.dev/mcp", RelayUrl.connectorUrl(RelayUrl.parse(" x.workers.dev/ ")!!))
         assertEquals("https://x.workers.dev/mcp", RelayUrl.connectorUrl(RelayUrl.parse("https://x.workers.dev/mcp")!!))

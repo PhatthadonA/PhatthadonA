@@ -61,6 +61,7 @@ class GalleryTools(
         Tool(
             "search_photos", "Search photos",
             "List photos and videos that match every given filter, newest first, with id, date, size and album. " +
+                "date_guessed means the real date is unknown and the file's date is shown, so do not group by it alone. " +
                 "Uses metadata only; to judge what a photo shows, call get_thumbnails.",
             schema {
                 filterProperties()
@@ -145,6 +146,7 @@ class GalleryTools(
                 photos.groupingBy { date(it).toString().take(7) }.eachCount().toSortedMap(reverseOrder())
                     .forEach { (month, count) -> put(month, count) }
             }
+            photos.count { it.dateGuessed }.let { if (it > 0) put("date_guessed_count", it) }
             if (privacy().blockedAlbums.isNotEmpty()) put("note", "The owner has hidden some albums; they are not counted here.")
             put("previews_allowed", privacy().allowThumbnails)
         }
@@ -356,6 +358,7 @@ class GalleryTools(
         put("name", photo.name)
         put("album", photo.relativePath)
         put("taken", format(photo.takenAtMs))
+        if (photo.dateGuessed) put("date_guessed", true)
         put("mb", mb(photo.sizeBytes))
         put("px", "${photo.width}x${photo.height}")
         if (photo.kind == MediaKind.VIDEO) put("type", "video")

@@ -22,6 +22,7 @@ data class Move(
     val toPath: String,
     val moved: Boolean = false,
     val movedName: String? = null,
+    /** Shown to the owner, so in Thai like the rest of the app. */
     val error: String? = null,
 )
 
@@ -102,8 +103,8 @@ class PlanRunner(private val store: PlanStore, private val mover: MediaMover) {
         val plan = store.get(id) ?: error("Unknown plan $id")
         check(plan.status == PlanStatus.PENDING) { "Plan $id is ${plan.status}" }
         return run(plan, PlanStatus.APPLIED) { move ->
-            val now = mover.locate(move.photoId) ?: return@run move.copy(error = "Photo no longer exists")
-            if (now.relativePath != move.fromPath) return@run move.copy(error = "Photo was moved since the plan was made")
+            val now = mover.locate(move.photoId) ?: return@run move.copy(error = "ไม่มีรูปนี้ในเครื่องแล้ว")
+            if (now.relativePath != move.fromPath) return@run move.copy(error = "รูปถูกย้ายไปที่อื่นหลังทำแผน")
             val after = moveAndCheck(move.photoId, move.toPath, now.name)
             move.copy(name = now.name, moved = true, movedName = after.name, error = null)
         }
@@ -114,10 +115,10 @@ class PlanRunner(private val store: PlanStore, private val mover: MediaMover) {
         check(plan.status == PlanStatus.APPLIED) { "Plan $id is ${plan.status}" }
         return run(plan, PlanStatus.UNDONE) { move ->
             if (!move.moved && move.error != null) return@run move
-            val now = mover.locate(move.photoId) ?: return@run move.copy(error = "Photo no longer exists")
+            val now = mover.locate(move.photoId) ?: return@run move.copy(error = "ไม่มีรูปนี้ในเครื่องแล้ว")
             // Neither moved nor failed: the app was killed during apply. Where the photo is now tells which.
             if (!move.moved && now.relativePath != move.toPath) return@run move
-            if (now.relativePath != move.toPath) return@run move.copy(error = "Photo was moved again after this plan")
+            if (now.relativePath != move.toPath) return@run move.copy(error = "รูปถูกย้ายไปที่อื่นอีกครั้งหลังใช้แผนนี้")
             moveAndCheck(move.photoId, move.fromPath, move.name)
             move.copy(moved = false, movedName = null, error = null)
         }
@@ -126,7 +127,7 @@ class PlanRunner(private val store: PlanStore, private val mover: MediaMover) {
     private fun moveAndCheck(photoId: Long, toPath: String, name: String): MediaMover.Location {
         mover.move(photoId, toPath, name)
         val after = mover.locate(photoId)
-        check(after != null && after.relativePath == toPath) { "Android did not move the file" }
+        check(after != null && after.relativePath == toPath) { "Android ไม่ยอมย้ายไฟล์" }
         return after
     }
 

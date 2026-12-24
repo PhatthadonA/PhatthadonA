@@ -17,7 +17,7 @@ class FakeGallery : GalleryStore, MediaMover {
     ) {
         val ms = LocalDateTime.parse(taken).toInstant(ZoneOffset.UTC).toEpochMilli()
         bytes[id] = content.toByteArray()
-        photos[id] = Photo(id, kind, name, path, ms, ms, content.length.toLong(), 4000, 3000)
+        photos[id] = Photo(id, kind, name, path, ms, false, ms, content.length.toLong(), 4000, 3000)
     }
 
     override fun all() = photos.values.toList()

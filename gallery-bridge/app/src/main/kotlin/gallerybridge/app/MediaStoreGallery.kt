@@ -15,9 +15,11 @@ import gallerybridge.core.GalleryStore
 import gallerybridge.core.MediaKind
 import gallerybridge.core.MediaMover
 import gallerybridge.core.Photo
+import gallerybridge.core.PhotoDates
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.time.ZoneId
 
 /** The phone's real gallery. */
 class MediaStoreGallery(context: Context) : GalleryStore, MediaMover {
@@ -72,9 +74,9 @@ class MediaStoreGallery(context: Context) : GalleryStore, MediaMover {
         find(photoId) { MediaMover.Location(it.path(), it.string(MediaColumns.DISPLAY_NAME)) }
 
     override fun move(photoId: Long, toPath: String, name: String) {
-        val uri = uri(photoId) ?: throw IOException("Photo no longer exists")
+        val uri = uri(photoId) ?: throw IOException("ไม่มีรูปนี้ในเครื่องแล้ว")
         val values = contentValuesOf(MediaColumns.RELATIVE_PATH to toPath, MediaColumns.DISPLAY_NAME to name)
-        if (resolver.update(uri, values, null, null) != 1) throw IOException("Android refused the move")
+        if (resolver.update(uri, values, null, null) != 1) throw IOException("Android ไม่ยอมย้ายไฟล์")
     }
 
     /**
@@ -103,13 +105,17 @@ class MediaStoreGallery(context: Context) : GalleryStore, MediaMover {
     }
 
     private fun readPhoto(row: Cursor): Photo {
+        val name = row.string(MediaColumns.DISPLAY_NAME)
         val modified = row.long(MediaColumns.DATE_MODIFIED) * 1000
+        val taken = row.long(MediaColumns.DATE_TAKEN).takeIf { it > 0 }
+            ?: PhotoDates.fromName(name, ZoneId.systemDefault(), System.currentTimeMillis())
         return Photo(
             id = row.long(FileColumns._ID),
             kind = row.kind(),
-            name = row.string(MediaColumns.DISPLAY_NAME),
+            name = name,
             relativePath = row.path(),
-            takenAtMs = row.long(MediaColumns.DATE_TAKEN).takeIf { it > 0 } ?: modified,
+            takenAtMs = taken ?: modified,
+            dateGuessed = taken == null,
             modifiedAtMs = modified,
             sizeBytes = row.long(MediaColumns.SIZE),
             width = row.long(MediaColumns.WIDTH).toInt(),
