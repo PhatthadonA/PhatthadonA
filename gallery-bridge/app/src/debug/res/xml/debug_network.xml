@@ -2,6 +2,6 @@
 <!-- Lets a debug build reach a relay on the developer's computer through "adb reverse". -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
-        <domain>localhost</domain>
+        <domain includeSubdomains="false">localhost</domain>
     </domain-config>
 </network-security-config>
