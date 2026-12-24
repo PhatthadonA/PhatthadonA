@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.jks
+*.keystore
+node_modules/
+.wrangler/
+.dev.vars
